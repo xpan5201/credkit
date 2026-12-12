@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CredKit</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <h1>CredKit</h1>
+    </div>
+    <span class="ver" id="ver">v0.4.0</span>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="lbl-row">
+        <label class="lbl" for="input">粘贴内容</label>
+        <span class="hint" id="hint"></span>
+      </div>
+      <textarea id="input" rows="3" spellcheck="false"
+        placeholder="账号: alice@example.com&#10;密码: P@ssw0rd&#10;2FA密钥: JBSWY3DPEHPK3PXP&#10;&#10;多组之间空一行，自动进队列"></textarea>
+      <div class="row">
+        <button id="clip" class="btn ghost" type="button">读剪贴板</button>
+        <button id="parse" class="btn primary" type="button">识别</button>
+      </div>
+    </section>
+
+    <section class="card" id="result">
+      <div class="empty" id="empty">
+        还没有识别到凭据。<br>
+        粘贴「账号 / 密码 / 2FA 密钥」后，这里会显示字段、验证码与「高级设置」。
+      </div>
+
+      <div class="queue" id="queue" hidden></div>
+
+      <div class="used" id="used" hidden></div>
+
+      <div class="fields" id="fields" hidden></div>
+
+      <div class="otp" id="otp" hidden>
+        <span class="otp-code" id="otpCode">------</span>
+        <span class="otp-left" id="otpLeft"></span>
+      </div>
+
+      <div class="actions" id="actions" hidden>
+        <button id="fill" class="btn primary grow" type="button">填入当前标签页</button>
+        <button id="copy" class="btn ghost" type="button">复制</button>
+      </div>
+
+      <details class="adv" id="adv">
+        <summary>
+          <span class="tri" aria-hidden="true"></span>
+          <span class="adv-title">高级设置</span>
+          <span class="hint adv-hint" id="fmtHint"></span>
+        </summary>
+
+        <div class="adv-body">
+          <div class="sec-title">格式化</div>
+
+          <label class="fld" for="tpl">
+            <span class="fld-k">格式化模板</span>
+            <input id="tpl" class="inp" spellcheck="false" placeholder="{user}----{pass}----{secret}">
+          </label>
+          <label class="fld" for="sep">
+            <span class="fld-k">自定义分隔符</span>
+            <input id="sep" class="inp" spellcheck="false" placeholder="----">
+          </label>
+          <div class="presets" id="presets">
+            <button type="button" data-sep="----">----</button>
+            <button type="button" data-sep=" | ">|</button>
+            <button type="button" data-sep="&#9;">Tab</button>
+            <button type="button" data-sep=", ">逗号</button>
+            <button type="button" data-sep=": ">冒号</button>
+            <button type="button" data-sep=" ">空格</button>
+            <button type="button" data-sep="&#10;">换行</button>
+          </div>
+          <div class="fld">
+            <span class="fld-k">输出预览</span>
+            <pre id="out" class="out"></pre>
+          </div>
+
+          <div class="sec-title">安全</div>
+          <label class="sw"><input type="checkbox" id="blockSensitive" checked> 自动跳过银行 / 支付 / 政务类站点</label>
+          <label class="fld" for="blocklist">
+            <span class="fld-k">站点排除（每行一个域名）</span>
+            <textarea id="blocklist" class="inp" rows="2" spellcheck="false" placeholder="example.com"></textarea>
+          </label>
+          <div class="row">
+            <button id="wipe" class="btn ghost" type="button">清除本会话数据</button>
+            <span class="hint" id="wipeHint"></span>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <section class="card switches">
+      <label class="sw"><input type="checkbox" id="autoFill" checked> 粘贴时自动填入</label>
+      <label class="sw"><input type="checkbox" id="showOverlay" checked> 页面内显示结果浮层</label>
+      <label class="sw"><input type="checkbox" id="autoRefreshOtp" checked> 验证码到期自动刷新</label>
+    </section>
+  </main>
+
+  <footer>
+    <div>凭据只在本地解析与保存，不发起任何网络请求。</div>
+    <div class="copyright">© 2026 <a href="https://yukinoo.com" target="_blank" rel="noopener noreferrer">悠纪互联</a></div>
+  </footer>
+
+  <script src="../lib/base32.js"></script>
+  <script src="../lib/crypto-sha1.js"></script>
+  <script src="../lib/totp.js"></script>
+  <script src="../lib/parse.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

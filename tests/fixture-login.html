@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CredKit 测试登录页</title>
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      font: 14px/1.6 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+      color: #e9edf3; background: #0d1015;
+    }
+    .wrap { width: 340px; }
+    h1 { font-size: 18px; margin: 0 0 4px; }
+    .sub { margin: 0 0 20px; color: #8b95a7; font-size: 12px; }
+    label { display: block; margin: 12px 0 4px; color: #8b95a7; font-size: 12px; }
+    input {
+      width: 100%; box-sizing: border-box; padding: 9px 10px;
+      font: inherit; color: #e9edf3; background: #151a21;
+      border: 1px solid #262d38; border-radius: 8px;
+    }
+    input:focus { outline: none; border-color: #3b6cf6; }
+    button {
+      margin-top: 18px; width: 100%; padding: 9px; border: 0; border-radius: 8px;
+      font: inherit; font-weight: 600; color: #fff; background: #3b6cf6; cursor: pointer;
+    }
+    .log {
+      margin-top: 18px; padding: 10px; min-height: 74px;
+      font: 12px/1.5 ui-monospace, Consolas, monospace;
+      color: #9aa4b2; background: #0a0d12; border: 1px solid #1f252e; border-radius: 8px;
+      white-space: pre-wrap;
+    }
+    .tip { margin-top: 14px; color: #6b7686; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>CredKit 测试登录页</h1>
+    <p class="sub">受控组件模拟：值只能通过 input 事件写入状态，直接赋值不会更新日志。</p>
+
+    <form id="login" autocomplete="on" onsubmit="return false">
+      <label for="username">账号</label>
+      <input id="username" name="username" type="text" autocomplete="username" placeholder="alice@example.com">
+
+      <label for="password">密码</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" placeholder="P@ssw0rd">
+
+      <label for="otp">2FA 验证码</label>
+      <input id="otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code"
+             maxlength="6" placeholder="000000">
+
+      <button type="submit">登录（不会跳转）</button>
+    </form>
+
+    <div class="log" id="log">等待输入…</div>
+    <p class="tip">
+      用法：chrome://extensions → 打开开发者模式 → 加载已解压的扩展程序 → 选 CredKit 目录 →
+      刷新本页 → 在页面任意位置粘贴「账号 / 密码 / 2FA 密钥」。
+    </p>
+  </div>
+
+  <script>
+    // 模拟 React 受控组件：只认 input / change 事件，直接改 value 不会同步
+    var state = { username: '', password: '', otp: '' };
+    var log = document.getElementById('log');
+    var fields = { username: '账号', password: '密码', otp: '验证码' };
+
+    function paint() {
+      log.textContent = Object.keys(state).map(function (k) {
+        return (fields[k] + '：') + (state[k] || '（空）');
+      }).join('\n');
+    }
+
+    ['username', 'password', 'otp'].forEach(function (id) {
+      var el = document.getElementById(id);
+      el.addEventListener('input', function () { state[id] = el.value; paint(); });
+      el.addEventListener('change', function () { state[id] = el.value; paint(); });
+      // 反向覆盖：页面若有其它脚本直接赋值，这里会把它打回状态值（模拟受控）
+      el.addEventListener('blur', function () { if (el.value !== state[id]) { el.value = state[id]; paint(); } });
+    });
+
+    paint();
+  </script>
+</body>
+</html>

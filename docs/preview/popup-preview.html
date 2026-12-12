@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CredKit 界面预览</title>
+  <link rel="stylesheet" href="../../src/popup/popup.css">
+  <style>
+    html { background: #f8f9fa; }
+    body { margin: 0 auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <h1>CredKit</h1>
+    </div>
+    <span class="ver" id="ver">v0.4.0</span>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="lbl-row">
+        <label class="lbl" for="input">粘贴内容</label>
+        <span class="hint" id="hint"></span>
+      </div>
+      <textarea id="input" rows="3" spellcheck="false"></textarea>
+      <div class="row">
+        <button class="btn ghost" type="button">读剪贴板</button>
+        <button class="btn primary" type="button">识别</button>
+      </div>
+    </section>
+
+    <section class="card" id="result">
+      <div class="empty" id="empty" hidden>
+        还没有识别到凭据。<br>
+        粘贴「账号 / 密码 / 2FA 密钥」后，这里会显示字段、验证码与「高级设置」。
+      </div>
+
+      <div class="queue" id="queue" hidden></div>
+
+      <div class="used" id="used" hidden></div>
+
+      <div class="fields" id="fields" hidden></div>
+
+      <div class="otp" id="otp" hidden>
+        <span class="otp-code" id="otpCode">------</span>
+        <span class="otp-left" id="otpLeft"></span>
+      </div>
+
+      <div class="actions" id="actions" hidden>
+        <button class="btn primary grow" type="button">填入当前标签页</button>
+        <button class="btn ghost" type="button">复制</button>
+      </div>
+
+      <details class="adv" id="adv">
+        <summary>
+          <span class="tri" aria-hidden="true"></span>
+          <span class="adv-title">高级设置</span>
+          <span class="hint adv-hint" id="fmtHint"></span>
+        </summary>
+
+        <div class="adv-body">
+          <div class="sec-title">格式化</div>
+
+          <label class="fld">
+            <span class="fld-k">格式化模板</span>
+            <input class="inp" spellcheck="false" value="{user}----{pass}----{secret}">
+          </label>
+          <label class="fld">
+            <span class="fld-k">自定义分隔符</span>
+            <input class="inp" spellcheck="false" value="----">
+          </label>
+          <div class="presets">
+            <button type="button" class="active">----</button>
+            <button type="button">|</button>
+            <button type="button">Tab</button>
+            <button type="button">逗号</button>
+            <button type="button">冒号</button>
+            <button type="button">空格</button>
+            <button type="button">换行</button>
+          </div>
+          <div class="fld">
+            <span class="fld-k">输出预览</span>
+            <pre class="out"></pre>
+          </div>
+
+          <div class="sec-title">安全</div>
+          <label class="sw"><input type="checkbox" checked> 自动跳过银行 / 支付 / 政务类站点</label>
+          <label class="fld">
+            <span class="fld-k">站点排除（每行一个域名）</span>
+            <textarea class="inp" rows="2" spellcheck="false"></textarea>
+          </label>
+          <div class="row">
+            <button class="btn ghost" type="button">清除本会话数据</button>
+            <span class="hint"></span>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <section class="card switches">
+      <label class="sw"><input type="checkbox" checked> 粘贴时自动填入</label>
+      <label class="sw"><input type="checkbox" checked> 页面内显示结果浮层</label>
+      <label class="sw"><input type="checkbox" checked> 验证码到期自动刷新</label>
+    </section>
+  </main>
+
+  <footer>
+    <div>凭据只在本地解析与保存，不发起任何网络请求。</div>
+    <div class="copyright">© 2026 <a href="https://yukinoo.com" target="_blank" rel="noopener noreferrer">悠纪互联</a></div>
+  </footer>
+
+  <script>
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var state = params.get('state') || 'filled';
+      var $ = function (id) { return document.getElementById(id); };
+
+      var baseFields = [
+        ['账号', 'alice@example.com'],
+        ['密码', '••••••••'],
+        ['2FA 密钥', 'JBSW Y3DP EHPK 3PXP']
+      ];
+      var queue = [
+        ['alice@example.com', '✓ ', true],
+        ['bob@work.dev', '', false],
+        ['ops@service.io', '✅ ', false]
+      ];
+
+      $('input').value = '账号: alice@example.com\n密码: P@ssw0rd\n2FA密钥: JBSW Y3DP EHPK 3PXP';
+
+      if (state === 'empty') {
+        $('empty').hidden = false;
+        $('fields').hidden = true;
+        $('actions').hidden = true;
+        $('fmtHint').textContent = '分隔符 ----';
+        $('adv').open = false;
+        return;
+      }
+
+      $('empty').hidden = true;
+      $('fields').hidden = false;
+      $('actions').hidden = false;
+      $('hint').textContent = '3 条';
+
+      // 队列
+      var q = $('queue');
+      q.hidden = false;
+      queue.forEach(function (item) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip' + (item[2] ? ' active' : '');
+        b.textContent = item[1] + item[0];
+        q.appendChild(b);
+      });
+
+      // 已用标记
+      var used = $('used');
+      used.hidden = false;
+      used.textContent = '✅ 已登录过 · example.com · 19:42';
+
+      // 字段
+      var f = $('fields');
+      baseFields.forEach(function (row) {
+        var div = document.createElement('div');
+        div.className = 'field';
+        var k = document.createElement('span');
+        k.className = 'k';
+        k.textContent = row[0];
+        var v = document.createElement('span');
+        v.className = 'v';
+        v.textContent = row[1];
+        div.appendChild(k);
+        div.appendChild(v);
+        if (row[0] === '密码') {
+          var eye = document.createElement('button');
+          eye.type = 'button';
+          eye.className = 'eye';
+          eye.textContent = '显示';
+          div.appendChild(eye);
+        }
+        f.appendChild(div);
+      });
+
+      // 验证码
+      $('otp').hidden = false;
+      $('otpCode').textContent = '123 456';
+      $('otpLeft').textContent = '18s';
+
+      $('fmtHint').textContent = '{user}----{pass}----{secret}';
+
+      var adv = $('adv');
+      adv.open = state === 'advanced';
+
+      var out = document.querySelector('.out');
+      if (out) out.textContent = 'alice@example.com----P@ssw0rd----JBSW Y3DP EHPK 3PXP';
+    })();
+  </script>
+</body>
+</html>

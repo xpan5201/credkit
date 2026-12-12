@@ -1,0 +1,13 @@
+# 构建产物与本地临时文件
+dist/
+*.zip
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+
+# 依赖与日志
+node_modules/
+*.log
